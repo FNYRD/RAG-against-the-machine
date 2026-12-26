@@ -12,6 +12,14 @@ import pytest
 from final_helpers import (
     CORPUS, LORA_MD, LORA_TEXT, MINI_FILES, SCHEDULER_PY, SCHEDULER_TEXT,
     Finished, Workspace)
+from src.indexing.index_builder import IndexBuilder
+from src.shared.models import (
+    IndexInput,
+    IndexOutput,
+    LoadVersionInput,
+    VersionData,
+)
+from src.store.storekeeper import StoreKeeper
 
 TOTAL: int = len(MINI_FILES)
 

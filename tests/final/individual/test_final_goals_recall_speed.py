@@ -14,6 +14,10 @@ import pytest
 from final_helpers import (
     LORA_MD, Finished, Workspace, answered, public_dataset, recall, results,
     source)
+from src.logs.run_log import RunLog
+from src.services.evaluation_service import EvaluationService
+from src.services.search_service import SearchService
+from src.shared.models import EvaluateInput, EvaluateOutput, SearchInput
 
 GOOD: Dict[str, Any] = source(LORA_MD, 0, 100)
 FAR: Dict[str, Any] = source(LORA_MD, 300, 400)
