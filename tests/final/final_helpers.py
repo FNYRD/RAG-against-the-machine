@@ -407,10 +407,10 @@ def recall(found: Dict[str, Any], dataset: Dict[str, Any], n: int) -> float:
 
 def public_dataset(scope: str, topic: str) -> Path:
     """Return the public dataset of a scope about docs or code."""
-    folder: Path = ROOT / "data/datasets" / scope
-    found: List[Path] = sorted(folder.glob(f"*{topic}*public*.json"))
-    assert found, f"no public {topic} dataset in {folder}"
-    return found[0]
+    path: Path = (ROOT / "core_projects_files/datasets_public/public"
+                  / scope / f"dataset_{topic}_public.json")
+    assert path.is_file(), f"public dataset missing: {path}"
+    return path
 
 
 class Reply(NamedTuple):

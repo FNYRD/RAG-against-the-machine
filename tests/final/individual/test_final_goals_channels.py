@@ -13,18 +13,22 @@ from final_helpers import (
     unanswered)
 from src.shared.models import MinimalAnswer
 
-LINE: str = r"(?:^|[\r\n])(warning|error): ([^\r\n]+)"
-
-
 def _assert_logged(work: Workspace, command: str, done: Finished) -> None:
-    """Check that stderr and the run log hold the same messages."""
-    logged: List[Dict[str, Any]] = [
-        event for event in work.events(command)
+    """Check that stderr and the run log hold the same messages.
+
+    Each logged message is taken out of stderr once, wherever it is (it can
+    follow the progress bar on its line); then no other one may be left.
+    """
+    logged: List[str] = [
+        f"{event['type']}: {event['message']}"
+        for event in work.events(command)
         if event["type"] in ("warning", "error")]
-    shown: List[Any] = re.findall(LINE, done.stderr)
-    assert logged and len(shown) == len(logged)
-    for event in logged:
-        assert event["message"] in done.stderr
+    assert logged
+    rest: str = done.stderr
+    for shown in sorted(logged, key=len, reverse=True):
+        assert shown in rest
+        rest = rest.replace(shown, "", 1)
+    assert re.findall(r"\b(?:warning|error): .*", rest) == []
 
 
 @pytest.mark.row("goals", 9)
@@ -141,7 +145,8 @@ def test_an_error_of_evaluate_is_recorded_once(indexed: Workspace) -> None:
         "evaluate", "--student_search_results_path", "in/none.json",
         "--dataset_path", "in/none.json")
     _assert_logged(indexed, "evaluate", done)
-    assert len(re.findall(LINE, done.stderr)) == 1
+    assert [event["type"] for event in indexed.events("evaluate")] == [
+        "error"]
 
 
 @pytest.mark.row("goals", 9)
