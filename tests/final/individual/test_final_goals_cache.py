@@ -10,6 +10,9 @@ import pytest
 
 from final_helpers import (
     LORA_MD, LORA_TEXT, FakeGenerator, Finished, Workspace)
+from src.logs.run_log import RunLog
+from src.services.answer_service import AnswerService
+from src.shared.models import AnswerInput, MinimalAnswer
 
 HIT: str = "served from cache: v1_2000"
 QUERY: str = "adapter slots"

@@ -461,12 +461,14 @@ class ServerProcess:
     """The real API server, started by its own entry point."""
 
     def __init__(self, work: Workspace, port: int,
-                 answers_on: Optional[int] = None) -> None:
+                 answers_on: Optional[int] = None,
+                 extra: Optional[List[str]] = None) -> None:
         """Start the server and wait until it answers."""
         self.port: int = answers_on or port
-        self.started: Started = Started(
-            [sys.executable, "-m", "src.api.server", "--port", str(port)],
-            work.root)
+        command: List[Argument] = [
+            sys.executable, "-m", "src.api.server", "--port", str(port)]
+        command += extra or []
+        self.started: Started = Started(command, work.root)
         try:
             wait_health(self.port, self.alive)
         except AssertionError:

@@ -12,6 +12,16 @@ import pytest
 
 from final_helpers import (
     LORA_MD, FakeGenerator, Finished, Workspace, no_model_env, unanswered)
+from src.logs.run_log import RunLog
+from src.retrieval.hybrid_ranking import HybridRanking
+from src.services.answer_service import AnswerService
+from src.services.search_service import SearchService
+from src.shared.models import (
+    AnswerInput,
+    HybridRankingInput,
+    SearchInput,
+    StudentSearchResults,
+)
 
 
 def _ids(service: SearchService, method: str, k: int) -> List[str]:
@@ -33,9 +43,10 @@ def test_hybrid_fuses_both_rankings_with_rrf(
     for method in ("lexical", "semantic"):
         for place, name in enumerate(_ids(service, method, k), 1):
             scores[name] = scores.get(name, 0.0) + 1 / (100 + place)
-    expected: List[str] = sorted(
-        scores, key=lambda name: (-scores[name], name))[:k]
-    assert _ids(service, "hybrid", k) == expected
+    expected: List[Tuple[float, str]] = sorted(
+        (-score, name) for name, score in scores.items())
+    assert _ids(service, "hybrid", k) == [
+        name for _, name in expected[:k]]
 
 
 @pytest.mark.row("goals", 5)
