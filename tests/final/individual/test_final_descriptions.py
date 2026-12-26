@@ -96,9 +96,14 @@ def test_lexical_is_the_default_method(indexed: Workspace) -> None:
 @pytest.mark.row("descriptions", 2)
 def test_a_paraphrase_is_found_by_the_semantic_bonus(
         indexed: Workspace) -> None:
-    """Descriptions 2: a match without sharing the exact words."""
+    """Descriptions 2: a match by meaning, not by the exact words.
+
+    "model" is the indexed word that spec point 4.2 case 3 asks for; it is
+    in several pages, so it does not point to the expected one.
+    """
     found: List[Dict[str, Any]] = indexed.search(
-        "reduce RAM usage with lower numerical accuracy", 1, "semantic")
+        "reduce the RAM usage of a model with lower numerical accuracy", 1,
+        "semantic")
     assert found[0]["file_path"].endswith("quantization.md")
 
 
