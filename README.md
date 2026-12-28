@@ -85,3 +85,81 @@ make lint
 uv run pytest
 make clean
 ```
+
+## Resources
+
+### References
+
+- [Retrieval-Augmented Generation (Lewis et al., 2020)](https://arxiv.org/abs/2005.11401)
+- [Okapi BM25](https://en.wikipedia.org/wiki/Okapi_BM25)
+- [Reciprocal Rank Fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)
+- [Sentence Transformers](https://sbert.net)
+- [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+- [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B)
+- [FastAPI](https://fastapi.tiangolo.com)
+- [Pydantic](https://docs.pydantic.dev)
+- [Python Fire](https://github.com/google/python-fire)
+
+### Use of AI
+
+AI was used in all parts of the project, for these tasks:
+
+- Studying the concepts.
+- Validating and discussing the design.
+- Testing.
+- Writing the code, while I reviewed and approved it.
+
+## System architecture
+
+The system has two flows that share the index on disk.
+
+```
+Indexing
+  data/raw -> path finder -> chunking -> BM25 data -> store (new version)
+                                                        |
+                                  background process: embeddings
+
+Query
+  CLI or API -> services -> cache -> store -> retriever -> sources
+                                                   |
+                                  answer service -> Qwen3-0.6B -> answer
+```
+
+The code is in `src/`, in these layers:
+
+| Folder | What it does |
+| --- | --- |
+| `shared/` | Data models (pydantic), constants, tokenizer and file hash. |
+| `indexing/` | Finds the files, cuts them into chunks, computes the BM25 data and the embeddings. |
+| `store/` | Saves and loads the index versions. |
+| `retrieval/` | BM25, semantic and hybrid retrievers, with the same `search` method. |
+| `services/` | Search, answer, evaluation and the answer model. |
+| `cache/` | Saves the results of repeated queries on disk. |
+| `logs/` | Writes warnings and errors to `stderr` and to a log file per run. |
+| `api/` | FastAPI server with `/search`, `/answer` and `/health`. |
+
+`src/__main__.py` is the command line. The command line and the API server only
+call the services, so both give the same results.
+
+The web chat in `frontend/` (React) calls the API. Docker runs the two
+together.
+
+## Chunking strategy
+
+Each file type has its own chunker. All of them follow these rules: a chunk is
+never longer than `--max_chunk_size` (2000 characters by default), and its text
+is an exact slice of the file.
+
+- **Python (`.py`):** cut by structure with `ast`. Each function and each
+  method is a piece. The code between them forms other pieces. A piece that is
+  too long is cut by statements. A file that Python cannot read is cut by lines.
+- **Markdown (`.md`):** cut by sections (titles). A section that is too long is
+  cut by paragraphs and code blocks. A code block stays with the paragraph that
+  describes it, when both fit.
+- **`CMakeLists.txt`:** cut by blocks (`if`, `foreach`, `function`...).
+- **Other `.txt`:** one chunk per paragraph. A long paragraph is cut at a
+  sentence end, a line end or a comma.
+
+A chunk can also have a header, kept apart from its text: the class and
+function, the titles or the CMake conditions that contain it. The header is not
+counted in the size. BM25 and the embeddings read it together with the text.
