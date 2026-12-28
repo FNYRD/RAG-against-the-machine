@@ -163,3 +163,20 @@ is an exact slice of the file.
 A chunk can also have a header, kept apart from its text: the class and
 function, the titles or the CMake conditions that contain it. The header is not
 counted in the size. BM25 and the embeddings read it together with the text.
+
+## Retrieval method
+
+`--method` chooses how the chunks are ranked. The default is `lexical`.
+
+- **`lexical` (BM25):** matches words (`k1 = 1.2`, `b = 0.75`). The text is
+  lowercased and `snake_case` and `CamelCase` names are split. Frequent names of
+  the codebase (such as `vllm`) stay whole. 33 common English words are
+  removed.
+- **`semantic`:** compares meaning. The model `all-MiniLM-L6-v2` turns each
+  chunk and the question into vectors, and the chunks are ranked by cosine
+  similarity. A long chunk has several vectors and its best one counts.
+- **`hybrid`:** joins the two rankings with Reciprocal Rank Fusion. Each list
+  gives a chunk `1 / (100 + position)` and the two values are added.
+
+The index is built once. A search only loads it. The results of repeated
+queries come from a cache on disk, tied to the index version.
