@@ -8,6 +8,10 @@ from src.shared.defaults import (ANSWER_TOKENS, GENERATION_MODEL,
                                  MISSING_GENERATOR_MESSAGE)
 
 
+class GenerationError(Exception):
+    """The model failed while writing an answer."""
+
+
 class Generator(Protocol):
     """What the answer service needs from a model."""
 
