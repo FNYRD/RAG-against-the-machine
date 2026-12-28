@@ -11,7 +11,8 @@ from tqdm import tqdm
 
 from src.cache.cache import Cache
 from src.logs.run_log import RunLog
-from src.services.generator import Generator, QwenGenerator
+from src.services.generator import (GenerationError, Generator,
+                                    QwenGenerator)
 from src.services.search_service import SearchService
 from src.shared.defaults import (ANSWER_INSTRUCTIONS, ANSWER_PROGRESS_LABEL,
                                  ANSWER_TOKENS, BAD_JSON_MESSAGE,
@@ -88,7 +89,9 @@ class AnswerService:
         Raises:
             FileNotFoundError: If there is no index.
             ValueError: If no query word is in the index.
-            RuntimeError: If the semantic part or the model fails.
+            RuntimeError: If the semantic part fails or the model cannot
+                be loaded.
+            GenerationError: If the model fails while writing.
         """
         version: Optional[str] = self._active_version(data.processed_dir)
         found: List[MinimalSource] = self.search.search(SearchInput(
@@ -126,6 +129,7 @@ class AnswerService:
             IsADirectoryError: If a path that must be a file is a folder.
             ValueError: If the file is not a StudentSearchResults.
             RuntimeError: If the model cannot be loaded.
+            GenerationError: If the model fails while writing.
             OSError: If the answers cannot be written.
         """
         path: str = self._prepare_output(
@@ -305,8 +309,11 @@ class AnswerService:
                 used=used, total=len(sources)), question_id)
         if not used:
             return ""
-        answer: str = THINK_BLOCK.sub(
-            "", generator.generate(ANSWER_INSTRUCTIONS, content)).strip()
+        try:
+            written: str = generator.generate(ANSWER_INSTRUCTIONS, content)
+        except (RuntimeError, ValueError, OSError) as error:
+            raise GenerationError(str(error)) from error
+        answer: str = THINK_BLOCK.sub("", written).strip()
         if not answer:
             self._record(EMPTY_ANSWER_MESSAGE, question_id)
         elif (complete and used == len(sources) and key is not None
