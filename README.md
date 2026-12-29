@@ -254,3 +254,75 @@ The `search_dataset` times add the two runs, one for each dataset.
   thinking step, after tests with real questions.
 - **Local API only.** The server has no authentication, so it listens only on
   `127.0.0.1`.
+
+## Challenges faced
+
+- **Embeddings were too slow to be part of `index`.** On CPU, computing them
+  for the whole corpus takes several minutes. `index` now activates the lexical
+  version first and a background process adds the embeddings.
+- **Misleading speed measurements.** On a Mac, `sentence-transformers` uses the
+  Apple GPU by default. The embeddings are now computed and measured on CPU,
+  like on the target machine.
+- **Long prompts did not finish.** A prompt close to the model limit was not
+  answered after 9 minutes on CPU. The prompt is now limited to 3200 tokens.
+- **Exact character positions.** Sources are compared by character range, so
+  files are read as bytes and decoded as UTF-8, which keeps `\r\n` line endings
+  unchanged.
+- **Hybrid search lowered recall on documentation.** Fusing the first 100
+  chunks of each ranking gave a recall@5 of 76 %. Fusing only the first k of
+  each gives 80 % or more, but code questions gain less.
+
+## Example usage
+
+Build the index:
+
+```bash
+uv run python -m src index --max_chunk_size 2000
+```
+
+Search one question. The sources are saved to a JSON file:
+
+```bash
+uv run python -m src search "How to use LoRA adapters?" --k 3
+```
+
+Answer one question. The answer and its sources are printed as JSON:
+
+```bash
+uv run python -m src answer "How to use LoRA adapters?" --k 3
+```
+
+Run a whole dataset: search, answer and measure the recall.
+
+```bash
+uv run python -m src search_dataset \
+  --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
+  --k 10 \
+  --save_directory data/output/search_results/UnansweredQuestions
+
+uv run python -m src answer_dataset \
+  --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
+  --save_directory data/output/search_results_and_answer/UnansweredQuestions
+
+uv run python -m src evaluate \
+  --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
+  --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json
+```
+
+`evaluate` prints:
+
+```
+Recall@1: 0.580
+Recall@3: 0.770
+Recall@5: 0.800
+Recall@10: 0.820
+Report: data/output/evaluation_reports/dataset_docs_public_v1_2000_lexical_k10.json
+```
+
+Use the API while `make server` is running:
+
+```bash
+curl "http://127.0.0.1:1024/health"
+curl "http://127.0.0.1:1024/search?query=LoRA&k=3"
+curl "http://127.0.0.1:1024/answer?query=LoRA&k=3&method=hybrid"
+```
