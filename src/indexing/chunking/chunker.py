@@ -2,7 +2,7 @@
 
 import re
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional
 
 from src.shared.models import Chunk, ChunkTextInput, MinimalSource
 
@@ -42,7 +42,7 @@ class Chunker(ABC):
         data: ChunkTextInput,
         first_character_index: int,
         last_character_index: int,
-        header: str | None,
+        header: Optional[str],
     ) -> Chunk:
         """Make the chunk of one character range of the file.
 
@@ -78,7 +78,7 @@ class Chunker(ABC):
         data: ChunkTextInput,
         first_character_index: int,
         last_character_index: int,
-        header: str | None,
+        header: Optional[str],
         line_ends: bool = False,
     ) -> List[Chunk]:
         """Cut a range that does not fit into chunks of the maximum size.
