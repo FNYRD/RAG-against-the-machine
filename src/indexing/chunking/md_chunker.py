@@ -191,8 +191,8 @@ class _Markdown:
         return max(start, line_start), last
 
     def header(
-        self, position: int, description: str, python: str | None
-    ) -> str | None:
+        self, position: int, description: str, python: Optional[str]
+    ) -> Optional[str]:
         """Write the header of a chunk that starts at a position.
 
         Args:

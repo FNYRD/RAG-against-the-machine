@@ -4,7 +4,7 @@ import json
 import os
 import tempfile
 import threading
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Union
 
 from pydantic import ValidationError
 from tqdm import tqdm
@@ -154,7 +154,7 @@ class SearchService:
         results.index_version = version.version
         results.max_chunk_size = version.settings.max_chunk_size
         seen: Set[str] = set()
-        question: AnsweredQuestion | UnansweredQuestion
+        question: Union[AnsweredQuestion, UnansweredQuestion]
         for question in tqdm(
                 dataset.rag_questions, desc=SEARCH_PROGRESS_LABEL):
             question_id: str = question.question_id

@@ -579,7 +579,7 @@ class TxtChunker(Chunker):
         """
         text: str = data.text
         size: int = data.max_chunk_size
-        header: str | None = self._header(context)
+        header: Optional[str] = self._header(context)
         chunks: List[Chunk] = []
         position: int = start
         while True:
@@ -627,7 +627,7 @@ class TxtChunker(Chunker):
         )
 
     @staticmethod
-    def _header(context: _Context) -> str | None:
+    def _header(context: _Context) -> Optional[str]:
         """Write the header of a chunk.
 
         Args:

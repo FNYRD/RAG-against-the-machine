@@ -105,7 +105,9 @@ class _Code:
         line_start: int = self.starts[bisect_right(self.starts, first) - 1]
         return max(start, line_start), last
 
-    def clause_start(self, body: List[ast.stmt], keyword: str) -> int | None:
+    def clause_start(
+        self, body: List[ast.stmt], keyword: str
+    ) -> Optional[int]:
         """Find the line of an else or finally that comes before a body.
 
         Args:
@@ -151,7 +153,7 @@ class PyChunker(Chunker):
         return self._cut_body(code, tree.body, 0, len(data.text), ())
 
     @staticmethod
-    def _header(names: Names) -> str | None:
+    def _header(names: Names) -> Optional[str]:
         """Write the header of a chunk.
 
         Args:
@@ -309,7 +311,7 @@ class PyChunker(Chunker):
         Returns:
             Pairs of the index where the unit starts and its statement.
         """
-        clauses: List[Tuple[int | None, List[ast.stmt]]] = []
+        clauses: List[Tuple[Optional[int], List[ast.stmt]]] = []
         if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While)):
             clauses = [
                 (None, node.body),
@@ -335,7 +337,7 @@ class PyChunker(Chunker):
                                *PY_FUNCTION_NODES)):
             clauses = [(None, node.body)]
         units: List[Unit] = []
-        clause_start: int | None
+        clause_start: Optional[int]
         body: List[ast.stmt]
         for clause_start, body in clauses:
             index: int

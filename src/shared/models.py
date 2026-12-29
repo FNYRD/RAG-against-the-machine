@@ -3,8 +3,8 @@ settings, BM25 data, run log event).
 """
 
 import uuid
-from typing import (Any, ClassVar, Dict, FrozenSet, List, NamedTuple,
-                    Optional, Tuple)
+from typing import (Any, ClassVar, Dict, FrozenSet, List, NamedTuple, Optional,
+                    Tuple, Union)
 
 import numpy as np
 from numpy.typing import NDArray
@@ -80,7 +80,7 @@ class Chunk(BaseModel):
     text: str
     source: MinimalSource
     max_chunk_size: int = Field(ge=1, le=MAX_CHUNK_SIZE)
-    header: str | None
+    header: Optional[str]
 
     @model_validator(mode="after")
     def check_text_and_range(self) -> "Chunk":
@@ -120,7 +120,7 @@ class IndexSettings(BaseModel):
         strict=True, extra="ignore")
 
     max_chunk_size: int = Field(ge=1, le=MAX_CHUNK_SIZE)
-    embedding_model: str | None
+    embedding_model: Optional[str]
 
 
 class TokenizeInput(BaseModel):
@@ -987,7 +987,7 @@ class RagDataset(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(
         strict=True, extra="ignore")
 
-    rag_questions: List[AnsweredQuestion | UnansweredQuestion]
+    rag_questions: List[Union[AnsweredQuestion, UnansweredQuestion]]
 
 
 class MinimalSearchResults(BaseModel):
@@ -1039,10 +1039,10 @@ class StudentSearchResults(BaseModel):
     search_results: List[MinimalSearchResults]
     k: int
     file_hashes: Dict[str, str] = Field(default_factory=dict)
-    index_version: str | None = None
-    max_chunk_size: int | None = None
-    method: str | None = None
-    processed_dir: str | None = None
+    index_version: Optional[str] = None
+    max_chunk_size: Optional[int] = None
+    method: Optional[str] = None
+    processed_dir: Optional[str] = None
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
@@ -1072,7 +1072,7 @@ class HealthStatus(BaseModel):
         strict=True, extra="ignore")
 
     index_loaded: bool
-    action_suggest: str | None
+    action_suggest: Optional[str]
 
 
 class GetSearchInput(BaseModel):
@@ -1641,9 +1641,9 @@ class EvaluationReport(BaseModel):
 
     recalls_k: List[ReportRecall]
     questions: List[ReportQuestion]
-    index_version: str | None
-    max_chunk_size: int | None
-    method: str | None
+    index_version: Optional[str]
+    max_chunk_size: Optional[int]
+    method: Optional[str]
     student_search_results_path: str
     dataset_path: str
     date: str

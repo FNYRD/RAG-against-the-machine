@@ -3,7 +3,7 @@
 import json
 import os
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Union
 
 from pydantic import ValidationError
 
@@ -133,7 +133,7 @@ class EvaluationService:
             ValueError: If a question has no correct sources field.
         """
         kept: Dict[str, AnsweredQuestion] = {}
-        question: AnsweredQuestion | UnansweredQuestion
+        question: Union[AnsweredQuestion, UnansweredQuestion]
         for question in dataset.rag_questions:
             if not isinstance(question, AnsweredQuestion):
                 raise ValueError(UNANSWERED_DATASET_MESSAGE)
