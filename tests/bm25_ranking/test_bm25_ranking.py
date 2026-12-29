@@ -513,10 +513,10 @@ def test_returns_output_model_with_list_of_id_score_pairs() -> None:
         assert isinstance(pair[1], float)
 
 
-def test_output_is_named_tuple_with_only_ranking_field() -> None:
-    """outputs: Bm25RankingOutput is a NamedTuple holding ranking."""
-    assert issubclass(Bm25RankingOutput, tuple)
-    assert Bm25RankingOutput._fields == ("ranking",)
+def test_output_is_a_model_with_only_ranking_field() -> None:
+    """outputs: Bm25RankingOutput is a model holding ranking."""
+    assert issubclass(Bm25RankingOutput, BaseModel)
+    assert tuple(Bm25RankingOutput.model_fields) == ("ranking",)
 
 
 def test_empty_result_is_still_output_model() -> None:

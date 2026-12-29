@@ -119,7 +119,7 @@ def test_returns_index_output_with_typed_fields(workspace: Workspace) -> None:
     """outputs: IndexBuilder.build returns an IndexOutput of these types."""
     workspace.write_corpus()
     output: IndexOutput = build(workspace)
-    types: Tuple[type, ...] = tuple(type(value) for value in output)
+    types: Tuple[type, ...] = tuple(type(value) for value in output.model_dump().values())
     assert isinstance(output, IndexOutput) and types == (
         str, int, str, int, int, bool, list, dict, type(None)
     )
