@@ -5,6 +5,8 @@ files.
 import errno
 from typing import Dict, List, Optional, Tuple, Union
 
+from tqdm import tqdm
+
 from src.indexing.chunking.registry import ChunkerMachine
 from src.shared.hashing import content_hash
 from src.shared.models import (Chunk, ChunkingOutput, ChunkInput,
@@ -40,7 +42,7 @@ class Chunking:
         new_added: Dict[str, Tuple[str, List[Chunk]]] = {}
         logs: Dict[str, str] = {}
         path: str
-        for path in data.paths:
+        for path in tqdm(data.paths, desc="Chunking", unit="file"):
             result: Union[Tuple[bytes, str], str] = self._read_file(path)
             if isinstance(result, str):
                 logs[path] = result

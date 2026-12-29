@@ -16,3 +16,4 @@ demos/
 .python-version
 frontend/node_modules/
 frontend/dist/
+testing.py
