@@ -227,3 +227,30 @@ stays at 2000, which gives fewer chunks and also reaches both goals.
 | `search_dataset`, 199 questions, `hybrid` | 48 s |
 
 The `search_dataset` times add the two runs, one for each dataset.
+
+## Design decisions
+
+- **Versioned index.** A new version is written apart, checked and only then
+  made active with one atomic file replacement. An interrupted run leaves the
+  previous version working.
+- **Embeddings in the background.** `index` ends as soon as the lexical index is
+  ready, so it does not wait several minutes for the embeddings.
+- **Incremental indexing.** Each version stores the SHA-256 of every file. Only
+  new or changed files are cut and embedded again.
+- **One retriever interface.** The three retrievers share `search`, so adding
+  semantic and hybrid search did not change the command line or the API.
+- **One service layer.** The command line and the API call the same services.
+- **Strict data models.** Data that enters a part of the system is validated
+  with pydantic, and no type is converted.
+- **Cache tied to the index version.** A new version never returns results of an
+  old one.
+- **Simple vector search.** All vectors are compared with NumPy. No vector
+  database is needed for this size.
+- **`sentence-transformers` on CPU.** It was faster than `fastembed` in our
+  measurements.
+- **Prompt limit of 3200 tokens.** A prompt of about 28000 tokens did not finish
+  in 9 minutes on CPU. Sources that do not fit are left out and reported.
+- **No thinking mode.** The answer model writes at most 200 tokens, without its
+  thinking step, after tests with real questions.
+- **Local API only.** The server has no authentication, so it listens only on
+  `127.0.0.1`.
