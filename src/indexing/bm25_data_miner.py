@@ -28,7 +28,9 @@ class Bm25DataMiner:
         keywords: FrozenSet[str] = self._find_keywords(data.chunks)
         tokens: Dict[str, List[str]] = {}
         chunk: Chunk
-        for chunk in tqdm(data.chunks, desc="Tokenizing", unit="chunk"):
+        for chunk in tqdm(
+                data.chunks, desc="Tokenizing", unit="chunk",
+                disable=None):
             tokens[chunk.id] = self._tokenize_chunk(chunk, keywords)
         tf: Dict[str, Dict[str, int]] = self._term_frequencies(tokens)
         lengths: Dict[str, int] = self._lengths(tokens)

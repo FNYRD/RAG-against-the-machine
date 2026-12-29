@@ -42,7 +42,9 @@ class Chunking:
         new_added: Dict[str, Tuple[str, List[Chunk]]] = {}
         logs: Dict[str, str] = {}
         path: str
-        for path in tqdm(data.paths, desc="Chunking", unit="file"):
+        for path in tqdm(
+                data.paths, desc="Chunking", unit="file",
+                disable=None):
             result: Union[Tuple[bytes, str], str] = self._read_file(path)
             if isinstance(result, str):
                 logs[path] = result

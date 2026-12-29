@@ -163,8 +163,8 @@ def test_embed_version_input_rejects_missing_old_vectors() -> None:
 def test_output_tuples_have_documented_fields() -> None:
     """outputs: IndexOutput and EmbedVersionOutput field names."""
     fields: Tuple[Tuple[str, ...], Tuple[str, ...]] = (
-        IndexOutput._fields,
-        EmbedVersionOutput._fields,
+        tuple(IndexOutput.model_fields),
+        tuple(EmbedVersionOutput.model_fields),
     )
     assert fields == (
         (

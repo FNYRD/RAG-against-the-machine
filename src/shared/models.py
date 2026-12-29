@@ -319,13 +319,16 @@ class Bm25RankingInput(BaseModel):
     k: int
 
 
-class Bm25RankingOutput(NamedTuple):
-    """Output of Bm25Ranking.rank; not validated, mypy checks its types.
+class Bm25RankingOutput(BaseModel):
+    """Output of Bm25Ranking.rank.
 
     Attributes:
         ranking: (chunk id, score) pairs from the highest score to the
             lowest, equal scores by chunk id ascending; at most k.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     ranking: List[Tuple[str, float]]
 
@@ -410,13 +413,16 @@ class SemanticRankingInput(BaseModel):
         return value
 
 
-class SemanticRankingOutput(NamedTuple):
-    """Output of SemanticRanking.rank; not validated, mypy checks its types.
+class SemanticRankingOutput(BaseModel):
+    """Output of SemanticRanking.rank.
 
     Attributes:
         ranking: (chunk id, score) pairs from the highest score to the
             lowest, equal scores by chunk id ascending; at most k.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     ranking: List[Tuple[str, float]]
 
@@ -494,13 +500,16 @@ class HybridRankingInput(BaseModel):
         return value
 
 
-class HybridRankingOutput(NamedTuple):
-    """Output of HybridRanking.rank; not validated, mypy checks its types.
+class HybridRankingOutput(BaseModel):
+    """Output of HybridRanking.rank.
 
     Attributes:
         ranking: (chunk id, fused score) pairs from the highest score to the
             lowest, equal scores by chunk id ascending; at most k.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     ranking: List[Tuple[str, float]]
 
@@ -759,13 +768,15 @@ class SaveVersionOutput(NamedTuple):
     up_to_date: bool
 
 
-class AddVectorsOutput(NamedTuple):
-    """Output of StoreKeeper.add_vectors; not validated, mypy checks its
-    types.
+class AddVectorsOutput(BaseModel):
+    """Output of StoreKeeper.add_vectors.
 
     Attributes:
         version: Name of the version that now has vectors.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     version: str
 
@@ -809,8 +820,8 @@ class IndexInput(BaseModel):
         return value
 
 
-class IndexOutput(NamedTuple):
-    """Output of IndexBuilder.build; not validated, mypy checks its types.
+class IndexOutput(BaseModel):
+    """Output of IndexBuilder.build.
 
     Attributes:
         version: Name of the version left active.
@@ -825,6 +836,9 @@ class IndexOutput(NamedTuple):
         load_failure: Why the previous version could not be loaded (full
             rebuild), or None.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     version: str
     chunks: int
@@ -872,14 +886,16 @@ class EmbedVersionInput(BaseModel):
     old_vectors: Dict[str, Tuple[str, Dict[str, NDArray[np.float32]]]]
 
 
-class EmbedVersionOutput(NamedTuple):
-    """Output of IndexBuilder.embed_version; not validated, mypy checks its
-    types.
+class EmbedVersionOutput(BaseModel):
+    """Output of IndexBuilder.embed_version.
 
     Attributes:
         version: Name of the version that has vectors.
         embedded: False when the version already had vectors.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     version: str
     embedded: bool
@@ -1141,12 +1157,15 @@ class GetSearchOutput(NamedTuple):
     sources: Optional[List[MinimalSource]]
 
 
-class PutSearchOutput(NamedTuple):
-    """Output of Cache.put_search; not validated, mypy checks its types.
+class PutSearchOutput(BaseModel):
+    """Output of Cache.put_search.
 
     Attributes:
         stored: True if the entry was written.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     stored: bool
 
@@ -1161,12 +1180,15 @@ class GetAnswerOutput(NamedTuple):
     answer: Optional[str]
 
 
-class PutAnswerOutput(NamedTuple):
-    """Output of Cache.put_answer; not validated, mypy checks its types.
+class PutAnswerOutput(BaseModel):
+    """Output of Cache.put_answer.
 
     Attributes:
         stored: True if the entry was written.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     stored: bool
 
@@ -1326,14 +1348,16 @@ class SearchOutput(NamedTuple):
     sources: List[MinimalSource]
 
 
-class SearchDatasetOutput(NamedTuple):
-    """Output of SearchService.search_dataset; not validated, mypy checks its
-    types.
+class SearchDatasetOutput(BaseModel):
+    """Output of SearchService.search_dataset.
 
     Attributes:
         questions: Number of questions written in the results file.
         path: Path of the results file.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     questions: int
     path: str
@@ -1454,9 +1478,8 @@ class AnswerOutput(NamedTuple):
     answer: MinimalAnswer
 
 
-class AnswerDatasetOutput(NamedTuple):
-    """Output of AnswerService.answer_dataset; not validated, mypy checks its
-    types.
+class AnswerDatasetOutput(BaseModel):
+    """Output of AnswerService.answer_dataset.
 
     Attributes:
         questions: Number of questions written in the answers file.
@@ -1464,6 +1487,9 @@ class AnswerDatasetOutput(NamedTuple):
         path: Path of the answers file.
         log_path: Path of the run log, or NO_LOG_FILE.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     questions: int
     unanswered: int
@@ -1489,9 +1515,8 @@ class EvaluateInput(BaseModel):
     report_dir: str
 
 
-class EvaluateOutput(NamedTuple):
-    """Output of EvaluationService.evaluate; not validated, mypy checks its
-    types.
+class EvaluateOutput(BaseModel):
+    """Output of EvaluationService.evaluate.
 
     Attributes:
         report_path: Path of the JSON report.
@@ -1499,6 +1524,9 @@ class EvaluateOutput(NamedTuple):
         explanations: One message for each N above k.
         log_path: Path of the run log, or NO_LOG_FILE.
     """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        strict=True, extra="ignore")
 
     report_path: str
     recalls: Dict[int, float]
