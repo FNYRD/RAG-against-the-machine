@@ -180,3 +180,50 @@ counted in the size. BM25 and the embeddings read it together with the text.
 
 The index is built once. A search only loads it. The results of repeated
 queries come from a cache on disk, tied to the index version.
+
+## Performance analysis
+
+The figures come from the public questions (100 about documentation and 99 about
+code), with `--k 10`, on an Apple M3. recall@k is the share of the correct
+sources found in the first k results. A source counts as found when a result is
+in the same file and their character ranges overlap with IoU > 0.05.
+
+### Recall with chunks of 2000 characters
+
+| Method | Questions | recall@1 | recall@3 | recall@5 | recall@10 |
+| --- | --- | --- | --- | --- | --- |
+| lexical | docs | 58.0 % | 77.0 % | 80.0 % | 82.0 % |
+| lexical | code | 39.4 % | 58.6 % | 65.7 % | 71.7 % |
+| semantic | docs | 39.0 % | 57.0 % | 64.0 % | 72.0 % |
+| semantic | code | 23.2 % | 45.5 % | 51.5 % | 64.6 % |
+| hybrid | docs | 51.0 % | 76.0 % | 81.0 % | 84.0 % |
+| hybrid | code | 39.4 % | 57.6 % | 66.7 % | 72.7 % |
+
+The goals are a recall@5 of 80 % on documentation and 50 % on code. `lexical`
+and `hybrid` reach both.
+
+### Chunk size
+
+recall@5 for each `--max_chunk_size`:
+
+| Size | Chunks | lexical docs | lexical code | hybrid docs | hybrid code |
+| --- | --- | --- | --- | --- | --- |
+| 2000 | 65638 | 80.0 % | 65.7 % | 81.0 % | 66.7 % |
+| 1500 | 79710 | 79.0 % | 66.7 % | 80.0 % | 67.7 % |
+| 1000 | 101208 | 80.0 % | 68.7 % | 82.0 % | 67.7 % |
+| 500 | 137732 | 79.0 % | 63.6 % | 78.0 % | 63.6 % |
+
+A size of 1000 gives slightly better results, at most 3 points. The default
+stays at 2000, which gives fewer chunks and also reaches both goals.
+
+### Speed with chunks of 2000 characters
+
+| Task | Time |
+| --- | --- |
+| Lexical index of the whole corpus | 13 s |
+| Embeddings, computed in the background | 321 s |
+| `search_dataset`, 199 questions, `lexical` | 14 s |
+| `search_dataset`, 199 questions, `semantic` | 21 s |
+| `search_dataset`, 199 questions, `hybrid` | 48 s |
+
+The `search_dataset` times add the two runs, one for each dataset.
