@@ -3,6 +3,8 @@
 import math
 from typing import Dict, FrozenSet, List
 
+from tqdm import tqdm
+
 from src.shared.defaults import CMAKE_OPERATORS, HEADER_LABELS
 from src.shared.models import (Bm25DataMinerInput, Bm25DataMinerOutput,
                                Chunk, FindKeywordsInput, TokenizeInput)
@@ -26,7 +28,7 @@ class Bm25DataMiner:
         keywords: FrozenSet[str] = self._find_keywords(data.chunks)
         tokens: Dict[str, List[str]] = {}
         chunk: Chunk
-        for chunk in data.chunks:
+        for chunk in tqdm(data.chunks, desc="Tokenizing", unit="chunk"):
             tokens[chunk.id] = self._tokenize_chunk(chunk, keywords)
         tf: Dict[str, Dict[str, int]] = self._term_frequencies(tokens)
         lengths: Dict[str, int] = self._lengths(tokens)

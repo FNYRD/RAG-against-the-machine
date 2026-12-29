@@ -1,4 +1,4 @@
-.PHONY: install run debug server clean lint lint-strict index
+.PHONY: install run debug server clean clean-all lint lint-strict index
 
 install:
 	uv sync
@@ -24,6 +24,11 @@ docker:
 
 clean:
 	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache -o -path ./logs \) -not -path "./.venv/*" -prune -exec rm -rf {} +
+
+clean-all: clean
+	-pkill -f -- "-m src _embed"
+	-docker compose down --rmi local --volumes
+	rm -rf data/processed data/output .venv frontend/node_modules frontend/dist
 
 lint:
 	uv run flake8 .
