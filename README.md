@@ -21,13 +21,38 @@ local HTTP API. A small web chat, run with Docker, uses that API.
 
 ## Instructions
 
+### Download
+
+```bash
+git clone https://github.com/FNYRD/RAG-against-the-machine-.git
+cd RAG-against-the-machine-
+```
+
 ### Requirements
 
 - [uv](https://docs.astral.sh/uv/) with Python 3.14.
-- The vLLM repository in `data/raw/vllm-0.10.1/`.
-- The question datasets in `data/datasets/UnansweredQuestions/` and
-  `data/datasets/AnsweredQuestions/`.
-- Docker, only for the web chat.
+- The vLLM repository (version 0.10.1).
+- The question datasets.
+- Node.js 24, only for the web chat without Docker.
+- Docker, only for the web chat with Docker.
+
+The repository and the datasets are not in this project. You can keep them in
+any folder and tell the command where they are with an option.
+
+### Folders
+
+| Option | What it points to | Commands | Default |
+| --- | --- | --- | --- |
+| `--raw_dir` | Repository to index | `index` | `data/raw` |
+| `--processed_dir` | Index | `index`, `search`, `search_dataset`, `answer`, API server | `data/processed` |
+| `--dataset_path` | Questions file | `search_dataset`, `evaluate` | none, required |
+| `--student_search_results_path` | Search results file | `answer_dataset`, `evaluate` | none, required |
+| `--save_directory` | Output folder | `search`, `search_dataset`, `answer_dataset` | only `search`: `data/output/search_results/search` |
+| `--report_dir` | Report folder | `evaluate` | `data/output/evaluation_reports` |
+| `--log_dir` | Log folder | all commands, API server | `logs` |
+
+If you build the index with another `--processed_dir`, pass the same one to the
+commands that read it.
 
 ### Installation
 
@@ -45,7 +70,8 @@ All commands run as `uv run python -m src <command> [options]`. Start by
 building the index:
 
 ```bash
-uv run python -m src index --max_chunk_size 2000
+uv run python -m src index --max_chunk_size 2000 \
+  --raw_dir data/raw --processed_dir data/processed
 ```
 
 The command ends when the lexical index is ready. The embeddings are then
@@ -66,11 +92,17 @@ make server
 ```
 
 The server listens on `127.0.0.1:1024`. To use another port, run
-`make server PORT=8000`.
+`make server PORT=8000`. To serve an index from another folder, run:
+
+```bash
+uv run python -m src.api.server --port 1024 --processed_dir data/processed
+```
 
 ### Web chat
 
-Build the index first, because the image copies the `data/` folder. Then run:
+Docker does not use the folder options. The image copies `data/`, so the
+repository must be in `data/raw/` and the index in `data/processed/`. Build the
+index first. Then run:
 
 ```bash
 docker compose up --build
@@ -277,21 +309,24 @@ The `search_dataset` times add the two runs, one for each dataset.
 A step by step guide. Run every command from the root of the project, unless a
 step says otherwise.
 
-### 1. Install
-
-1. Put the vLLM repository in `data/raw/vllm-0.10.1/`.
-2. Put the question datasets in `data/datasets/UnansweredQuestions/` and
-   `data/datasets/AnsweredQuestions/`.
-3. Install the dependencies and download the two models:
+### 1. Download and install
 
 ```bash
+git clone https://github.com/FNYRD/RAG-against-the-machine-.git
+cd RAG-against-the-machine-
 make install
 ```
 
+`make install` installs the dependencies and downloads the two models.
+
 ### 2. Build the index
 
+Tell `index` where the vLLM repository is with `--raw_dir`, and where to save
+the index with `--processed_dir`:
+
 ```bash
-uv run python -m src index --max_chunk_size 2000
+uv run python -m src index --max_chunk_size 2000 \
+  --raw_dir data/raw --processed_dir data/processed
 ```
 
 The lexical index is ready when the command ends. The embeddings need some more
@@ -304,27 +339,32 @@ ls data/processed/v1_2000/vectors.npy
 
 ### 3. Use it from the terminal
 
-Search one question. The sources are saved to a JSON file in
-`data/output/search_results/search/`:
+Search one question. The sources are saved to a JSON file in the folder of
+`--save_directory`:
 
 ```bash
-uv run python -m src search "How to use LoRA adapters?" --k 3
+uv run python -m src search "How to use LoRA adapters?" --k 3 \
+  --processed_dir data/processed \
+  --save_directory data/output/search_results/search
 ```
 
 Answer one question. The answer and its sources are printed as JSON:
 
 ```bash
-uv run python -m src answer "How to use LoRA adapters?" --k 3
+uv run python -m src answer "How to use LoRA adapters?" --k 3 \
+  --processed_dir data/processed
 ```
 
 Both commands accept `--method lexical`, `semantic` or `hybrid`.
 
-Run a whole dataset. First search, then answer, then measure the recall:
+Run a whole dataset. First search, then answer, then measure the recall. Change
+the paths after `--dataset_path` to the folder where your datasets are:
 
 ```bash
 uv run python -m src search_dataset \
   --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
   --k 10 \
+  --processed_dir data/processed \
   --save_directory data/output/search_results/UnansweredQuestions
 
 uv run python -m src answer_dataset \
@@ -333,7 +373,8 @@ uv run python -m src answer_dataset \
 
 uv run python -m src evaluate \
   --student_search_results_path data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
-  --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json
+  --dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json \
+  --report_dir data/output/evaluation_reports
 ```
 
 `evaluate` prints:
@@ -351,7 +392,7 @@ Report: data/output/evaluation_reports/dataset_docs_public_v1_2000_lexical_k10.j
 Start the server and leave this terminal open:
 
 ```bash
-make server
+uv run python -m src.api.server --port 1024 --processed_dir data/processed
 ```
 
 In a second terminal:
@@ -391,8 +432,9 @@ Stop the chat and the server with `Ctrl+C`.
 
 It needs Docker running. Before you start:
 
-1. Do steps 1 and 2. The image copies `data/`, so wait for the embeddings if you
-   want `semantic` and `hybrid`.
+1. Do steps 1 and 2 with the repository in `data/raw/` and the index in
+   `data/processed/`. Docker does not use the folder options, because the image
+   copies `data/`. Wait for the embeddings if you want `semantic` and `hybrid`.
 2. Stop the server and the chat of steps 4 and 5, because Docker uses the same
    ports.
 
