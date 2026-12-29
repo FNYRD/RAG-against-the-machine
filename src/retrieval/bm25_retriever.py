@@ -3,6 +3,8 @@
 from typing import Dict, List, Tuple
 
 from src.retrieval.bm25_ranking import Bm25Ranking
+from src.shared.defaults import (CODE_QUESTION, PENALTY_POOL, PROJECT_NAME,
+                                 PY_PENALTY)
 from src.shared.models import (Bm25DataMinerOutput, Bm25RankingInput, Chunk,
                                MinimalSource, TokenizeInput)
 from src.shared.tokenizer import tokenize
@@ -32,7 +34,8 @@ class Bm25Retriever:
             k: How many sources to return at most.
 
         Returns:
-            At most k sources that hold a query word, best first.
+            At most k sources that hold a query word, best first. When the
+            query does not look like it is about code, .py chunks score less.
         """
         words: List[str] = tokenize(
             TokenizeInput(text=query, keywords=self._bm25.keywords))
@@ -40,5 +43,24 @@ class Bm25Retriever:
             Bm25RankingInput(
                 query=words, tf=self._bm25.tf, idf=self._bm25.idf,
                 lengths=self._bm25.lengths, avgdl=self._bm25.avgdl,
-                k=k)).ranking
-        return [self._sources[pair[0]] for pair in ranking]
+                k=max(k, PENALTY_POOL) if k else 0)).ranking
+        if not CODE_QUESTION.search(query.replace(PROJECT_NAME, "")):
+            ranking = self._penalize_python(ranking)
+        return [self._sources[pair[0]] for pair in ranking[:k]]
+
+    def _penalize_python(
+        self, ranking: List[Tuple[str, float]]
+    ) -> List[Tuple[str, float]]:
+        """Lower the score of the .py chunks and sort again.
+
+        Args:
+            ranking: (chunk id, score) pairs.
+
+        Returns:
+            The pairs, highest score first, equal scores by chunk id.
+        """
+        scored: List[Tuple[str, float]] = [
+            (chunk_id, score * PY_PENALTY
+             if self._sources[chunk_id].file_path.endswith(".py") else score)
+            for chunk_id, score in ranking]
+        return sorted(scored, key=lambda pair: (-pair[1], pair[0]))

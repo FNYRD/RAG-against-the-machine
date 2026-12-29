@@ -57,6 +57,12 @@ BACKGROUND_MODULE: str = "src"
 BM25_K1: float = 1.2
 BM25_B: float = 0.75
 
+PROJECT_NAME: str = "vLLM"
+CODE_QUESTION: Pattern[str] = re.compile(
+    r"`|\w_\w|[a-z][A-Z]|\w\(|\.py\b|\b(class|function|method)\b")
+PY_PENALTY: float = 0.5
+PENALTY_POOL: int = 300
+
 RRF_C: int = 100
 
 WORD_PATTERN: Pattern[str] = re.compile(r"[^\W_]+")
