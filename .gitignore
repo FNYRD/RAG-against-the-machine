@@ -6,7 +6,7 @@ data/
 .vscode
 .github
 demos/
-logs/
+/logs/
 .DS_Store
 .claude
 .mypy_cache
