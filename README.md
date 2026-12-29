@@ -274,13 +274,38 @@ The `search_dataset` times add the two runs, one for each dataset.
 
 ## Example usage
 
-Build the index:
+A step by step guide. Run every command from the root of the project, unless a
+step says otherwise.
+
+### 1. Install
+
+1. Put the vLLM repository in `data/raw/vllm-0.10.1/`.
+2. Put the question datasets in `data/datasets/UnansweredQuestions/` and
+   `data/datasets/AnsweredQuestions/`.
+3. Install the dependencies and download the two models:
+
+```bash
+make install
+```
+
+### 2. Build the index
 
 ```bash
 uv run python -m src index --max_chunk_size 2000
 ```
 
-Search one question. The sources are saved to a JSON file:
+The lexical index is ready when the command ends. The embeddings need some more
+minutes in the background. They are ready when this file exists (`v1_2000` is
+the version that `index` prints):
+
+```bash
+ls data/processed/v1_2000/vectors.npy
+```
+
+### 3. Use it from the terminal
+
+Search one question. The sources are saved to a JSON file in
+`data/output/search_results/search/`:
 
 ```bash
 uv run python -m src search "How to use LoRA adapters?" --k 3
@@ -292,7 +317,9 @@ Answer one question. The answer and its sources are printed as JSON:
 uv run python -m src answer "How to use LoRA adapters?" --k 3
 ```
 
-Run a whole dataset: search, answer and measure the recall.
+Both commands accept `--method lexical`, `semantic` or `hybrid`.
+
+Run a whole dataset. First search, then answer, then measure the recall:
 
 ```bash
 uv run python -m src search_dataset \
@@ -319,10 +346,70 @@ Recall@10: 0.820
 Report: data/output/evaluation_reports/dataset_docs_public_v1_2000_lexical_k10.json
 ```
 
-Use the API while `make server` is running:
+### 4. Use the API
+
+Start the server and leave this terminal open:
+
+```bash
+make server
+```
+
+In a second terminal:
 
 ```bash
 curl "http://127.0.0.1:1024/health"
 curl "http://127.0.0.1:1024/search?query=LoRA&k=3"
 curl "http://127.0.0.1:1024/answer?query=LoRA&k=3&method=hybrid"
 ```
+
+Stop the server with `Ctrl+C`.
+
+### 5. Run the web chat without Docker
+
+It needs [Node.js](https://nodejs.org) 24 and the server of step 4 running on
+port 1024. In a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`. Use `localhost`, not `127.0.0.1`: the API only
+accepts that origin.
+
+In the chat:
+
+1. Skip the intro video.
+2. Choose `lexical`, `semantic` or `hybrid`, and the number of sources in `K`.
+3. Write a question and press `answer` or `search`. `Enter` does not send it.
+4. Press `health` to see the state of the index.
+
+Stop the chat and the server with `Ctrl+C`.
+
+### 6. Run everything with Docker
+
+It needs Docker running. Before you start:
+
+1. Do steps 1 and 2. The image copies `data/`, so wait for the embeddings if you
+   want `semantic` and `hybrid`.
+2. Stop the server and the chat of steps 4 and 5, because Docker uses the same
+   ports.
+
+Build and start the API and the chat:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:5173`. The API is on `http://127.0.0.1:1024`. The models
+are read from `~/.cache/huggingface` of your computer.
+
+To stop, press `Ctrl+C`. To remove the containers:
+
+```bash
+docker compose down
+```
+
+After a new `index`, run `docker compose up --build` again, so the image gets
+the new data.
