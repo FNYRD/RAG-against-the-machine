@@ -22,6 +22,9 @@ kill:
 docker:
 	curl -fsSL https://get.docker.com/rootless | sh
 
+clean-cache:
+	rm -r data/processed/cache
+
 clean:
 	find . -type d \( -name __pycache__ -o -name .mypy_cache -o -name .pytest_cache -o -path ./logs \) -not -path "./.venv/*" -prune -exec rm -rf {} +
 

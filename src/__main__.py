@@ -16,7 +16,8 @@ try:
 
     from src.logs.run_log import RunLog
     from src.shared.defaults import (
-        ANSWERED_MESSAGE, DEFAULT_LOG_DIR, DEFAULT_METHOD,
+        ANSWER_FILE_NAME, ANSWER_SAVE_DIR, ANSWERED_MESSAGE,
+        DEFAULT_LOG_DIR, DEFAULT_METHOD,
         DEFAULT_PROCESSED_DIR, DEFAULT_RAW_DIR, DEFAULT_REPORT_DIR,
         EMBED_LOG_NAME, INDEX_DONE_MESSAGE, INDEX_UP_TO_DATE_MESSAGE,
         INTERRUPTED_MESSAGE, LOG_ERROR_TYPE, LOG_FINAL_TYPE,
@@ -31,7 +32,7 @@ try:
         BackgroundInput, EvaluateInput, EvaluateOutput, IndexInput,
         IndexOutput, MinimalSearchResults, MinimalSource, RunLogInput,
         SearchDatasetInput, SearchDatasetOutput, SearchInput,
-        StudentSearchResults)
+        StudentSearchResults, StudentSearchResultsAndAnswer)
 except KeyboardInterrupt:
     print("error: interrupted by Ctrl+C", file=sys.stderr)
     sys.exit(1)
@@ -112,22 +113,24 @@ class Cli:
             processed_dir)
 
     @decorators.SetParseFns(str, query=str, method=str, processed_dir=str,
-                            log_dir=str)
+                            save_directory=str, log_dir=str)
     def answer(self, query: str, k: int, method: str = DEFAULT_METHOD,
                processed_dir: str = DEFAULT_PROCESSED_DIR,
+               save_directory: str = ANSWER_SAVE_DIR,
                log_dir: str = DEFAULT_LOG_DIR) -> None:
-        """Answer one query with the retrieved context.
+        """Answer one query, print the answer and write it in a JSON file.
 
         Args:
             query: The question.
             k: Number of sources.
             method: lexical, semantic or hybrid.
             processed_dir: Folder of the index.
+            save_directory: Folder of the answer file.
             log_dir: Folder of the run log.
         """
         self._run_log = RunLog(log_dir, "answer")
         self._action = partial(
-            self._answer, query, k, method, processed_dir)
+            self._answer, query, k, method, processed_dir, save_directory)
 
     @decorators.SetParseFns(student_search_results_path=str,
                             save_directory=str, log_dir=str)
@@ -300,12 +303,14 @@ class Cli:
                 path=save_directory, cause=error.strerror)) from error
 
     @staticmethod
-    def _write_search(save_directory: str, content: str) -> str:
+    def _write_search(save_directory: str, content: str,
+                      name: str = SEARCH_FILE_NAME) -> str:
         """Write the results apart and activate them under a free name.
 
         Args:
             save_directory: Folder of the results file.
             content: JSON of the results.
+            name: Pattern of the file name.
 
         Returns:
             The path of the file.
@@ -322,7 +327,7 @@ class Cli:
             with open(temporary, "w", encoding="utf-8") as file:
                 file.write(content)
             while True:
-                path = os.path.join(save_directory, SEARCH_FILE_NAME.format(
+                path = os.path.join(save_directory, name.format(
                     stamp=stamp,
                     tail="" if number == 1 else f"_{number}"))
                 try:
@@ -362,20 +367,27 @@ class Cli:
         print(SAVED_SEARCH_MESSAGE.format(path=done.path))
 
     def _answer(self, query: str, k: int, method: str,
-                processed_dir: str) -> None:
-        """Run answer and print the answer as JSON.
+                processed_dir: str, save_directory: str) -> None:
+        """Run answer, print the answer as JSON and write it in a file.
 
         Args:
             query: The question.
             k: Number of sources.
             method: Retrieval method.
             processed_dir: Folder of the index.
+            save_directory: Folder of the answer file.
         """
         from src.services.answer_service import AnswerService
         data: AnswerInput = AnswerInput(
             k=k, query=query, method=method, processed_dir=processed_dir)
+        self._check_folder(save_directory)
         done: AnswerOutput = AnswerService(self._log()).answer(data)
-        print(done.answer.model_dump_json())
+        content: str = StudentSearchResultsAndAnswer(
+            search_results=[done.answer], k=data.k).model_dump_json()
+        print(content)
+        path: str = self._write_search(
+            save_directory, content, ANSWER_FILE_NAME)
+        print(SAVED_ANSWERS_MESSAGE.format(path=path))
 
     def _answer_dataset(self, student_search_results_path: str,
                         save_directory: str) -> None:

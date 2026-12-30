@@ -7,7 +7,7 @@ import pickle
 import signal
 import subprocess
 import sys
-from typing import IO, ClassVar, Dict, List, Optional, Tuple, TypeAlias
+from typing import IO, ClassVar, Dict, List, Optional, Tuple, TypeAlias, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -203,14 +203,12 @@ class IndexBuilder:
              processed_dir, version, log_dir],
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, start_new_session=True)
-        with open(os.path.join(processed_dir, BACKGROUND_PID_FILE), "w",
-                  encoding="utf-8") as file:
-            file.write(str(process.pid))
-        IndexBuilder._launched.append(process)
-        pipe: Optional[IO[bytes]] = process.stdin
-        if pipe is not None:
-            with pipe:
-                pickle.dump(old_vectors, pipe)
+        with cast(IO[bytes], process.stdin) as pipe:
+            with open(os.path.join(processed_dir, BACKGROUND_PID_FILE), "w",
+                      encoding="utf-8") as file:
+                file.write(str(process.pid))
+            IndexBuilder._launched.append(process)
+            pickle.dump(old_vectors, pipe)
 
     @staticmethod
     def _stop_background(processed_dir: str) -> None:

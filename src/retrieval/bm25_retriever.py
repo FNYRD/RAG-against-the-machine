@@ -3,6 +3,7 @@
 from typing import Dict, List, Tuple
 
 from src.retrieval.bm25_ranking import Bm25Ranking
+from src.shared.defaults import MD_BOOST
 from src.shared.models import (Bm25DataMinerOutput, Bm25RankingInput, Chunk,
                                MinimalSource, TokenizeInput)
 from src.shared.tokenizer import tokenize
@@ -25,7 +26,8 @@ class Bm25Retriever:
             for entry in chunks.values() for chunk in entry[1]}
 
     def search(self, query: str, k: int) -> List[MinimalSource]:
-        """Find the best sources of a query by its words.
+        """Find the best sources of a query by its words; the score of a
+        .md chunk is raised by MD_BOOST, since they are few next to .py.
 
         Args:
             query: Text of the question.
@@ -40,5 +42,7 @@ class Bm25Retriever:
             Bm25RankingInput(
                 query=words, tf=self._bm25.tf, idf=self._bm25.idf,
                 lengths=self._bm25.lengths, avgdl=self._bm25.avgdl,
-                k=k)).ranking
-        return [self._sources[pair[0]] for pair in ranking]
+                k=k * 100)).ranking
+        ranking.sort(key=lambda pair: (
+            -pair[1] * (MD_BOOST if ".md:" in pair[0] else 1), pair[0]))
+        return [self._sources[pair[0]] for pair in ranking[:k]]

@@ -47,7 +47,7 @@ any folder and tell the command where they are with an option.
 | `--processed_dir` | Index | `index`, `search`, `search_dataset`, `answer`, API server | `data/processed` |
 | `--dataset_path` | Questions file | `search_dataset`, `evaluate` | none, required |
 | `--student_search_results_path` | Search results file | `answer_dataset`, `evaluate` | none, required |
-| `--save_directory` | Output folder | `search`, `search_dataset`, `answer_dataset` | only `search`: `data/output/search_results/search` |
+| `--save_directory` | Output folder | `search`, `search_dataset`, `answer`, `answer_dataset` | `search`: `data/output/search_results/search`; `answer`: `data/output/search_results_and_answer/answer`; required in the other two |
 | `--report_dir` | Report folder | `evaluate` | `data/output/evaluation_reports` |
 | `--log_dir` | Log folder | all commands, API server | `logs` |
 
@@ -110,13 +110,54 @@ docker compose up --build
 
 Open `http://localhost:5173`. The API is on `127.0.0.1:1024`.
 
+### Supported generation models
+
+| Model | Use |
+| --- | --- |
+| `Qwen/Qwen3-0.6B` | Default. All the results in this README use it |
+| `Qwen/Qwen3-1.7B` | Optional. Same family and chat format; slower on CPU, with an estimated 7 GB of RAM. Not measured in this project |
+
+To use the optional model:
+
+1. In `src/shared/defaults.py`, change the constant:
+
+   ```python
+   GENERATION_MODEL: str = "Qwen/Qwen3-1.7B"
+   ```
+
+2. Ask a question. The first answer downloads the model:
+
+   ```bash
+   uv run python -m src answer "How to configure OpenAI server?" --k 10
+   ```
+
+The index does not need to be rebuilt, because the answer model takes no part in
+the search. Cached answers are kept apart for each model. If the API server is
+running, restart it. To go back to the default, restore `Qwen/Qwen3-0.6B`.
+
 ### Checks
 
 ```bash
 make lint
-uv run pytest
 make clean
 ```
+
+### Testing
+
+The project was tested during development with a private `pytest` suite. It is
+not included in this repository, so `uv run pytest` finds no tests here.
+
+- **Tests of each part:** chunkers, tokenizer, BM25, semantic and hybrid
+  ranking, index builder, storage, cache, services, run log, command line and
+  HTTP API. Each part was tested apart, with test doubles where the real models
+  were not needed.
+- **Tests of the whole system:** the project requirements, and scenarios of basic
+  use, index life cycle and stress.
+
+The suite was run with `uv run pytest` while the parts were built, to find errors
+and to check that a change did not break another part. Retrieval quality was
+measured apart, with the public questions; see
+[Performance analysis](#performance-analysis).
 
 ## Resources
 
@@ -203,12 +244,14 @@ counted in the size. BM25 and the embeddings read it together with the text.
 - **`lexical` (BM25):** matches words (`k1 = 1.2`, `b = 0.75`). The text is
   lowercased and `snake_case` and `CamelCase` names are split. Frequent names of
   the codebase (such as `vllm`) stay whole. 33 common English words are
-  removed.
+  removed. The score of a `.md` chunk is then multiplied by 1.3 (`MD_BOOST`),
+  because documentation chunks are few next to the Python ones.
 - **`semantic`:** compares meaning. The model `all-MiniLM-L6-v2` turns each
   chunk and the question into vectors, and the chunks are ranked by cosine
   similarity. A long chunk has several vectors and its best one counts.
 - **`hybrid`:** joins the two rankings with Reciprocal Rank Fusion. Each list
-  gives a chunk `1 / (100 + position)` and the two values are added.
+  gives a chunk `1 / (100 + position)` and the two values are added. It
+  does not use `MD_BOOST`.
 
 The index is built once. A search only loads it. The results of repeated
 queries come from a cache on disk, tied to the index version.
@@ -224,8 +267,8 @@ in the same file and their character ranges overlap with IoU > 0.05.
 
 | Method | Questions | recall@1 | recall@3 | recall@5 | recall@10 |
 | --- | --- | --- | --- | --- | --- |
-| lexical | docs | 58.0 % | 77.0 % | 80.0 % | 82.0 % |
-| lexical | code | 39.4 % | 58.6 % | 65.7 % | 71.7 % |
+| lexical | docs | 60.0 % | 80.0 % | 84.0 % | 85.0 % |
+| lexical | code | 33.3 % | 55.6 % | 63.6 % | 71.7 % |
 | semantic | docs | 39.0 % | 57.0 % | 64.0 % | 72.0 % |
 | semantic | code | 23.2 % | 45.5 % | 51.5 % | 64.6 % |
 | hybrid | docs | 51.0 % | 76.0 % | 81.0 % | 84.0 % |
@@ -234,9 +277,13 @@ in the same file and their character ranges overlap with IoU > 0.05.
 The goals are a recall@5 of 80 % on documentation and 50 % on code. `lexical`
 and `hybrid` reach both.
 
+`MD_BOOST` raises the `lexical` recall@5 on documentation from 80.0 % to 84.0 %
+and lowers it on code from 65.7 % to 63.6 %.
+
 ### Chunk size
 
-recall@5 for each `--max_chunk_size`:
+recall@5 for each `--max_chunk_size`, measured before `MD_BOOST` was added, so
+the `lexical` columns do not include it:
 
 | Size | Chunks | lexical docs | lexical code | hybrid docs | hybrid code |
 | --- | --- | --- | --- | --- | --- |
@@ -348,11 +395,13 @@ uv run python -m src search "How to use LoRA adapters?" --k 3 \
   --save_directory data/output/search_results/search
 ```
 
-Answer one question. The answer and its sources are printed as JSON:
+Answer one question. The answer and its sources are printed as JSON and saved to
+a file in the folder of `--save_directory`:
 
 ```bash
 uv run python -m src answer "How to use LoRA adapters?" --k 3 \
-  --processed_dir data/processed
+  --processed_dir data/processed \
+  --save_directory data/output/search_results_and_answer/answer
 ```
 
 Both commands accept `--method lexical`, `semantic` or `hybrid`.
@@ -380,10 +429,10 @@ uv run python -m src evaluate \
 `evaluate` prints:
 
 ```
-Recall@1: 0.580
-Recall@3: 0.770
-Recall@5: 0.800
-Recall@10: 0.820
+Recall@1: 0.600
+Recall@3: 0.800
+Recall@5: 0.840
+Recall@10: 0.850
 Report: data/output/evaluation_reports/dataset_docs_public_v1_2000_lexical_k10.json
 ```
 

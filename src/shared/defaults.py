@@ -56,6 +56,7 @@ BACKGROUND_MODULE: str = "src"
 
 BM25_K1: float = 1.2
 BM25_B: float = 0.75
+MD_BOOST: float = 1.3
 
 RRF_C: int = 100
 
@@ -248,6 +249,8 @@ LOG_ERROR_TYPE: str = "error"
 
 SEARCH_SAVE_DIR: str = "data/output/search_results/search"
 SEARCH_FILE_NAME: str = "search_{stamp}{tail}.json"
+ANSWER_SAVE_DIR: str = "data/output/search_results_and_answer/answer"
+ANSWER_FILE_NAME: str = "answer_{stamp}{tail}.json"
 BACKGROUND_COMMAND: str = "_embed"
 EMBED_LOG_NAME: str = "embed"
 VECTORS_READY_MESSAGE: str = "vectors ready for {version}"

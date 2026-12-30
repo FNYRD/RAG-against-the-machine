@@ -123,20 +123,21 @@ def main() -> None:
             launch_log.record(RunLogInput(
                 type=LOG_ERROR_TYPE, message=NO_FREE_PORT_MESSAGE))
             sys.exit(1)
-        launch_log.record(RunLogInput(
-            type=LOG_INFO_TYPE,
-            message=LISTENING_MESSAGE.format(
-                host=API_HOST, port=reserved.getsockname()[1])))
-        service: "AnswerService"
-        health_log: RunLog
-        answer_log: RunLog
-        service, health_log, answer_log = create_services(data)
-        service.search.active_index(
-            ActiveIndexInput(processed_dir=data.processed_dir))
-        app: FastAPI = create_app(
-            service, health_log, answer_log, data.processed_dir)
-        server: uvicorn.Server = uvicorn.Server(uvicorn.Config(app))
-        server.run(sockets=[reserved])
+        with reserved:
+            launch_log.record(RunLogInput(
+                type=LOG_INFO_TYPE,
+                message=LISTENING_MESSAGE.format(
+                    host=API_HOST, port=reserved.getsockname()[1])))
+            service: "AnswerService"
+            health_log: RunLog
+            answer_log: RunLog
+            service, health_log, answer_log = create_services(data)
+            service.search.active_index(
+                ActiveIndexInput(processed_dir=data.processed_dir))
+            app: FastAPI = create_app(
+                service, health_log, answer_log, data.processed_dir)
+            server: uvicorn.Server = uvicorn.Server(uvicorn.Config(app))
+            server.run(sockets=[reserved])
     except KeyboardInterrupt:
         pass
     except Exception as error:

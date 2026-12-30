@@ -4,7 +4,7 @@ services:
     ports: 
       - "127.0.0.1:1024:1024"
     volumes:
-       - ~/.cache/huggingface:/root/.cache/huggingface
+      - ${HF_HOME:-~/.cache/huggingface}:/root/.cache/huggingface
     stop_grace_period: 15m
   front:
     build: ./frontend
